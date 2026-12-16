@@ -8,7 +8,8 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  ClipboardList
+  ClipboardList,
+  RefreshCw
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
@@ -17,20 +18,28 @@ import api from "../../services/api";
 function MyApplications() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [filter, setFilter] = useState("All");
 
-  useEffect(() => {
-    const fetchApplications = async () => {
-      try {
-        const response = await api.get("/applications/1");
-        setApplications(response.data.data || []);
-      } catch (error) {
-        console.error("Applications error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchApplications = async () => {
+    setLoading(true);
+    setError("");
 
+    try {
+      const response = await api.get("/applications/1");
+      setApplications(response.data.data || []);
+    } catch (err) {
+      console.error("Applications error:", err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load applications. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchApplications();
   }, []);
 
@@ -49,6 +58,7 @@ function MyApplications() {
   const getStatusClass = status => {
     const s = status?.toLowerCase();
 
+    if (s === "applied") return "applied";
     if (s === "selected") return "selected";
     if (s === "shortlisted") return "shortlisted";
     if (s === "rejected") return "rejected";
@@ -59,7 +69,9 @@ function MyApplications() {
 
   const filteredApplications = applications.filter(app => {
     if (filter === "All") return true;
-    return (app.application_status || "Pending").toLowerCase() === filter.toLowerCase();
+
+    return (app.application_status || "Pending").toLowerCase() ===
+      filter.toLowerCase();
   });
 
   const stats = [
@@ -103,7 +115,9 @@ function MyApplications() {
 
         <section className="nex-myapplications-banner">
           <div>
-            <span><ClipboardList size={15} /> APPLICATION OVERVIEW</span>
+            <span>
+              <ClipboardList size={15} /> APPLICATION OVERVIEW
+            </span>
             <h2>Your career journey, all in one place.</h2>
             <p>Keep track of every opportunity you've applied for.</p>
           </div>
@@ -120,7 +134,7 @@ function MyApplications() {
                   <Icon size={22} />
                 </div>
                 <div>
-                  <h2>{item.value}</h2>
+                  <h2>{loading ? "..." : item.value}</h2>
                   <p>{item.label}</p>
                 </div>
               </div>
@@ -135,24 +149,55 @@ function MyApplications() {
               <p>View and monitor your submitted applications.</p>
             </div>
 
-            <select
-              className="nex-filter"
-              value={filter}
-              onChange={e => setFilter(e.target.value)}
-            >
-              <option value="All">All Applications</option>
-              <option value="Pending">Pending</option>
-              <option value="Applied">Applied</option>
-              <option value="Under Review">Under Review</option>
-              <option value="Shortlisted">Shortlisted</option>
-              <option value="Selected">Selected</option>
-              <option value="Rejected">Rejected</option>
-            </select>
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap"
+            }}>
+              <button
+                type="button"
+                className="nex-action-btn"
+                onClick={fetchApplications}
+                disabled={loading}
+              >
+                <RefreshCw
+                  size={16}
+                  className={loading ? "nex-spinning" : ""}
+                />
+                {loading ? "Refreshing..." : "Refresh"}
+              </button>
+
+              <select
+                className="nex-filter"
+                value={filter}
+                onChange={e => setFilter(e.target.value)}
+              >
+                <option value="All">All Applications</option>
+                <option value="Pending">Pending</option>
+                <option value="Applied">Applied</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Shortlisted">Shortlisted</option>
+                <option value="Selected">Selected</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
           </div>
 
           {loading ? (
             <div className="nex-application-empty">
               Loading your applications...
+            </div>
+          ) : error ? (
+            <div className="nex-application-empty">
+              <p>{error}</p>
+              <button
+                type="button"
+                className="nex-action-btn"
+                onClick={fetchApplications}
+              >
+                <RefreshCw size={16} /> Try Again
+              </button>
             </div>
           ) : filteredApplications.length === 0 ? (
             <div className="nex-application-empty">

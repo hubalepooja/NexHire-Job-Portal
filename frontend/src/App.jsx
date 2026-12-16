@@ -1,4 +1,5 @@
 
+import LandingPage from './pages/LandingPage';
 import MyResume from "./pages/seeker/MyResume";
 import AdminManageJobs from "./pages/admin/ManageJobs";
 import ManageCategories from "./pages/admin/ManageCategories";
@@ -50,7 +51,7 @@ function App() {
 
         <Route path="/seeker/jobs" element={<FindJobs />} />
 
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<LandingPage />} />
 
         <Route path="/login" element={<Login />} />
 

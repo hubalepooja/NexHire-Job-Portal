@@ -63,7 +63,20 @@ function Dashboard() {
         {stats.map((item) => {
           const Icon = item.icon;
           return (
-            <article className="admin-stat-card" key={item.label}>
+            <article
+  className="admin-stat-card"
+  key={item.label}
+  onClick={() => {
+    const paths = {
+      "Total Jobs Posted": "/recruiter/jobs",
+      "Active Jobs": "/recruiter/jobs",
+      "Total Applicants": "/recruiter/applications",
+      "Shortlisted": "/recruiter/applications"
+    };
+    window.location.href = paths[item.label];
+  }}
+  style={{ cursor: "pointer" }}
+>
               <div className="admin-stat-top">
                 <div className={`admin-stat-icon ${item.color}`}>
                   <Icon size={22} />

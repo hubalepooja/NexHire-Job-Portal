@@ -10,6 +10,8 @@ export default function ManageCategories() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const emptyForm = {
     category_name: "",
@@ -21,11 +23,17 @@ export default function ManageCategories() {
 
   const loadCategories = async () => {
     setLoading(true);
+    setError("");
+
     try {
       const res = await api.get("/admin/categories");
       setCategories(res.data.categories || []);
-    } catch (error) {
-      alert(error.response?.data?.message || "Could not load categories.");
+    } catch (err) {
+      console.error("Categories loading error:", err);
+      setError(
+        err.response?.data?.message ||
+        "Could not load categories. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -53,6 +61,8 @@ export default function ManageCategories() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
+
     try {
       if (editingId) {
         await api.put(`/admin/categories/${editingId}`, form);
@@ -61,21 +71,25 @@ export default function ManageCategories() {
         await api.post("/admin/categories", form);
         alert("Category added successfully!");
       }
+
       setShowForm(false);
       await loadCategories();
-    } catch (error) {
-      alert(error.response?.data?.message || "Could not save category.");
+    } catch (err) {
+      alert(err.response?.data?.message || "Could not save category.");
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Deactivate this category?")) return;
+
     try {
       await api.delete(`/admin/categories/${id}`);
       alert("Category deactivated successfully!");
       await loadCategories();
-    } catch (error) {
-      alert(error.response?.data?.message || "Could not deactivate category.");
+    } catch (err) {
+      alert(err.response?.data?.message || "Could not deactivate category.");
     }
   };
 
@@ -91,6 +105,7 @@ export default function ManageCategories() {
           <h1>Manage Categories</h1>
           <p>Create and manage job categories across NexHire.</p>
         </div>
+
         <button className="nex-primary-btn" onClick={openAdd}>
           <Plus size={17} /> Add Category
         </button>
@@ -102,11 +117,13 @@ export default function ManageCategories() {
           <span>Total Categories</span>
           <h2>{categories.length}</h2>
         </div>
+
         <div className="nex-stat-card">
           <Tags size={25} />
           <span>Active Categories</span>
           <h2>{categories.filter(c => c.status !== "Inactive").length}</h2>
         </div>
+
         <div className="nex-stat-card">
           <Tags size={25} />
           <span>Inactive Categories</span>
@@ -120,8 +137,18 @@ export default function ManageCategories() {
             <h2>Category Directory</h2>
             <p>{filtered.length} categories found</p>
           </div>
-          <button className="nex-action-btn" onClick={loadCategories}>
-            <RefreshCw size={16} /> Refresh
+
+          <button
+            type="button"
+            className="nex-action-btn"
+            onClick={loadCategories}
+            disabled={loading}
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "nex-spinning" : ""}
+            />
+            {loading ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 
@@ -138,6 +165,17 @@ export default function ManageCategories() {
 
         {loading ? (
           <p>Loading categories...</p>
+        ) : error ? (
+          <div className="nex-applications-empty">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="nex-action-btn"
+              onClick={loadCategories}
+            >
+              <RefreshCw size={16} /> Try Again
+            </button>
+          </div>
         ) : (
           <div className="nex-table-wrap">
             <table className="nex-table">
@@ -150,12 +188,14 @@ export default function ManageCategories() {
                   <th>Actions</th>
                 </tr>
               </thead>
+
               <tbody>
                 {filtered.map(category => (
                   <tr key={category.category_id}>
                     <td>#{category.category_id}</td>
                     <td><strong>{category.category_name}</strong></td>
                     <td>{category.description || "—"}</td>
+
                     <td>
                       <span className={
                         category.status === "Inactive"
@@ -165,15 +205,23 @@ export default function ManageCategories() {
                         {category.status || "Active"}
                       </span>
                     </td>
+
                     <td>
                       <div className="nex-category-actions">
-                        <button className="nex-action-btn"
-                          onClick={() => openEdit(category)}>
+                        <button
+                          type="button"
+                          className="nex-action-btn"
+                          onClick={() => openEdit(category)}
+                        >
                           <Pencil size={15} /> Edit
                         </button>
+
                         {category.status !== "Inactive" && (
-                          <button className="nex-delete-btn"
-                            onClick={() => handleDelete(category.category_id)}>
+                          <button
+                            type="button"
+                            className="nex-delete-btn"
+                            onClick={() => handleDelete(category.category_id)}
+                          >
                             <X size={15} /> Deactivate
                           </button>
                         )}
@@ -181,6 +229,7 @@ export default function ManageCategories() {
                     </td>
                   </tr>
                 ))}
+
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan="5">No categories found.</td>
@@ -197,8 +246,12 @@ export default function ManageCategories() {
           <form className="nex-modal" onSubmit={handleSubmit}>
             <div className="nex-company-heading">
               <h2>{editingId ? "Edit Category" : "Add Category"}</h2>
-              <button type="button" className="nex-close-btn"
-                onClick={() => setShowForm(false)}>
+
+              <button
+                type="button"
+                className="nex-close-btn"
+                onClick={() => setShowForm(false)}
+              >
                 <X />
               </button>
             </div>
@@ -208,7 +261,9 @@ export default function ManageCategories() {
               <input
                 required
                 value={form.category_name}
-                onChange={e => setForm({ ...form, category_name: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, category_name: e.target.value })
+                }
                 placeholder="e.g. Information Technology"
               />
             </label>
@@ -218,7 +273,9 @@ export default function ManageCategories() {
               <textarea
                 rows="3"
                 value={form.description}
-                onChange={e => setForm({ ...form, description: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, description: e.target.value })
+                }
                 placeholder="Enter category description"
               />
             </label>
@@ -227,7 +284,9 @@ export default function ManageCategories() {
               Status
               <select
                 value={form.status}
-                onChange={e => setForm({ ...form, status: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, status: e.target.value })
+                }
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -235,10 +294,24 @@ export default function ManageCategories() {
             </label>
 
             <div className="nex-modal-actions">
-              <button type="button" className="nex-action-btn"
-                onClick={() => setShowForm(false)}>Cancel</button>
-              <button type="submit" className="nex-primary-btn">
-                {editingId ? "Save Changes" : "Add Category"}
+              <button
+                type="button"
+                className="nex-action-btn"
+                onClick={() => setShowForm(false)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="nex-primary-btn"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Save Changes"
+                    : "Add Category"}
               </button>
             </div>
           </form>

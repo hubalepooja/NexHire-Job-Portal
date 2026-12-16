@@ -1,6 +1,9 @@
 
 import { useEffect, useState } from "react";
-import { Users, UserRound, Briefcase, ShieldCheck, Search, Filter, Trash2, RefreshCw } from "lucide-react";
+import {
+  Users, UserRound, Briefcase, ShieldCheck, Search,
+  Filter, Trash2, RefreshCw
+} from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import api from "../../services/api";
 
@@ -9,15 +12,23 @@ export default function ManageUsers() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
+  const [message, setMessage] = useState("");
 
   const loadUsers = async () => {
     setLoading(true);
+    setError("");
+
     try {
       const res = await api.get("/admin/users");
       setUsers(res.data.users || []);
-    } catch (error) {
-      console.error(error);
-      alert("Unable to load users.");
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load users. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -30,12 +41,20 @@ export default function ManageUsers() {
   const deleteUser = async (id) => {
     if (!window.confirm("Deactivate this user?")) return;
 
+    setDeletingId(id);
+    setMessage("");
+
     try {
       await api.delete("/admin/users/" + id);
       setUsers(prev => prev.filter(user => user.user_id !== id));
-      alert("User deactivated successfully!");
-    } catch (error) {
-      alert(error.response?.data?.message || "Could not deactivate user.");
+      setMessage("User deactivated successfully!");
+    } catch (err) {
+      setMessage(
+        err.response?.data?.message ||
+        "Could not deactivate user."
+      );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -55,8 +74,18 @@ export default function ManageUsers() {
           <h1>Manage Users</h1>
           <p>View and manage all registered NexHire accounts.</p>
         </div>
-        <button className="nex-action-btn" onClick={loadUsers}>
-          <RefreshCw size={17} /> Refresh
+
+        <button
+          type="button"
+          className="nex-action-btn"
+          onClick={loadUsers}
+          disabled={loading}
+        >
+          <RefreshCw
+            size={17}
+            className={loading ? "nex-spinning" : ""}
+          />
+          {loading ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 
@@ -64,24 +93,35 @@ export default function ManageUsers() {
         <div className="nex-stat-card">
           <Users size={25} />
           <span>Total Users</span>
-          <h2>{users.length}</h2>
+          <h2>{loading ? "..." : users.length}</h2>
         </div>
+
         <div className="nex-stat-card">
           <UserRound size={25} />
           <span>Job Seekers</span>
-          <h2>{users.filter(u => u.role === "Job Seeker").length}</h2>
+          <h2>
+            {loading ? "..." : users.filter(u => u.role === "Job Seeker").length}
+          </h2>
         </div>
+
         <div className="nex-stat-card">
           <Briefcase size={25} />
           <span>Recruiters</span>
-          <h2>{users.filter(u => u.role === "Recruiter").length}</h2>
+          <h2>
+            {loading ? "..." : users.filter(u => u.role === "Recruiter").length}
+          </h2>
         </div>
+
         <div className="nex-stat-card">
           <ShieldCheck size={25} />
           <span>Administrators</span>
-          <h2>{users.filter(u => u.role === "Admin").length}</h2>
+          <h2>
+            {loading ? "..." : users.filter(u => u.role === "Admin").length}
+          </h2>
         </div>
       </div>
+
+      {message && <p className="nex-message">{message}</p>}
 
       <div className="nex-panel">
         <div className="nex-panel-heading">
@@ -103,7 +143,10 @@ export default function ManageUsers() {
 
           <div className="nex-filter">
             <Filter size={17} />
-            <select value={role} onChange={e => setRole(e.target.value)}>
+            <select
+              value={role}
+              onChange={e => setRole(e.target.value)}
+            >
               <option value="All">All Roles</option>
               <option value="Job Seeker">Job Seeker</option>
               <option value="Recruiter">Recruiter</option>
@@ -113,7 +156,20 @@ export default function ManageUsers() {
         </div>
 
         {loading ? (
-          <p>Loading users...</p>
+          <p style={{ textAlign: "center", padding: 30 }}>
+            Loading users...
+          </p>
+        ) : error ? (
+          <div className="nex-applications-empty">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="nex-action-btn"
+              onClick={loadUsers}
+            >
+              <RefreshCw size={16} /> Try Again
+            </button>
+          </div>
         ) : (
           <div className="nex-table-wrap">
             <table className="nex-table">
@@ -127,6 +183,7 @@ export default function ManageUsers() {
                   <th>Action</th>
                 </tr>
               </thead>
+
               <tbody>
                 {filteredUsers.map(user => (
                   <tr key={user.user_id}>
@@ -138,21 +195,31 @@ export default function ManageUsers() {
                         {user.username}
                       </strong>
                     </td>
+
                     <td>#{user.user_id}</td>
                     <td>{user.email}</td>
-                    <td><span className="nex-role-tag">{user.role}</span></td>
+                    <td>
+                      <span className="nex-role-tag">{user.role}</span>
+                    </td>
+
                     <td>
                       <span className="nex-status">
                         {user.status || "Active"}
                       </span>
                     </td>
+
                     <td>
                       {user.role !== "Admin" ? (
                         <button
+                          type="button"
                           className="nex-delete-btn"
                           onClick={() => deleteUser(user.user_id)}
+                          disabled={deletingId !== null}
                         >
-                          <Trash2 size={15} /> Deactivate
+                          <Trash2 size={15} />
+                          {deletingId === user.user_id
+                            ? "Deactivating..."
+                            : "Deactivate"}
                         </button>
                       ) : (
                         <span>Protected</span>
@@ -160,6 +227,7 @@ export default function ManageUsers() {
                     </td>
                   </tr>
                 ))}
+
                 {filteredUsers.length === 0 && (
                   <tr>
                     <td colSpan="6">No users found.</td>

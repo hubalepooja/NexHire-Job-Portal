@@ -13,6 +13,8 @@ export default function ManageCompanies() {
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const emptyForm = {
     company_name: "",
@@ -29,12 +31,17 @@ export default function ManageCompanies() {
 
   const loadCompanies = async () => {
     setLoading(true);
+    setError("");
+
     try {
       const res = await api.get("/admin/companies");
       setCompanies(res.data.companies || []);
-    } catch (error) {
-      console.error(error);
-      setMessage("Unable to load companies.");
+    } catch (err) {
+      console.error("Companies loading error:", err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load companies. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -50,6 +57,8 @@ export default function ManageCompanies() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
+
     try {
       if (editingId) {
         await api.put(`/admin/companies/${editingId}`, form);
@@ -63,8 +72,10 @@ export default function ManageCompanies() {
       setEditingId(null);
       setShowForm(false);
       await loadCompanies();
-    } catch (error) {
-      setMessage(error.response?.data?.message || "Operation failed.");
+    } catch (err) {
+      setMessage(err.response?.data?.message || "Operation failed.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -79,8 +90,10 @@ export default function ManageCompanies() {
       address: company.address || "",
       company_description: company.company_description || ""
     });
+
     setEditingId(company.company_id);
     setShowForm(true);
+    setMessage("");
   };
 
   const handleDelete = async (company) => {
@@ -94,9 +107,9 @@ export default function ManageCompanies() {
       await api.delete(`/admin/companies/${company.company_id}`);
       setMessage("Company deleted successfully!");
       await loadCompanies();
-    } catch (error) {
+    } catch (err) {
       setMessage(
-        error.response?.data?.message || "Unable to delete company."
+        err.response?.data?.message || "Unable to delete company."
       );
     }
   };
@@ -114,12 +127,16 @@ export default function ManageCompanies() {
           <h1>Manage Companies</h1>
           <p>Add, view and update registered companies.</p>
         </div>
-        <button className="nex-primary-btn" onClick={() => {
-          setForm(emptyForm);
-          setEditingId(null);
-          setShowForm(true);
-          setMessage("");
-        }}>
+
+        <button
+          className="nex-primary-btn"
+          onClick={() => {
+            setForm(emptyForm);
+            setEditingId(null);
+            setShowForm(true);
+            setMessage("");
+          }}
+        >
           <Plus size={17} /> Add Company
         </button>
       </div>
@@ -130,6 +147,7 @@ export default function ManageCompanies() {
           <span>Total Companies</span>
           <h2>{companies.length}</h2>
         </div>
+
         <div className="nex-stat-card">
           <Search size={25} />
           <span>Matching Results</span>
@@ -145,8 +163,18 @@ export default function ManageCompanies() {
             <h2>Registered Companies</h2>
             <p>Manage company information.</p>
           </div>
-          <button className="nex-action-btn" onClick={loadCompanies}>
-            <RefreshCw size={16} /> Refresh
+
+          <button
+            type="button"
+            className="nex-action-btn"
+            onClick={loadCompanies}
+            disabled={loading}
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "nex-spinning" : ""}
+            />
+            {loading ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 
@@ -165,8 +193,12 @@ export default function ManageCompanies() {
           <form className="nex-company-form" onSubmit={handleSubmit}>
             <div className="nex-panel-heading">
               <h2>{editingId ? "Edit Company" : "Add New Company"}</h2>
-              <button type="button" className="nex-close-btn"
-                onClick={() => setShowForm(false)}>
+
+              <button
+                type="button"
+                className="nex-close-btn"
+                onClick={() => setShowForm(false)}
+              >
                 <X />
               </button>
             </div>
@@ -203,14 +235,33 @@ export default function ManageCompanies() {
               />
             </label>
 
-            <button type="submit" className="nex-primary-btn">
-              {editingId ? "Save Changes" : "Add Company"}
+            <button
+              type="submit"
+              className="nex-primary-btn"
+              disabled={saving}
+            >
+              {saving
+                ? "Saving..."
+                : editingId
+                  ? "Save Changes"
+                  : "Add Company"}
             </button>
           </form>
         )}
 
         {loading ? (
           <p>Loading companies...</p>
+        ) : error ? (
+          <div className="nex-applications-empty">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="nex-action-btn"
+              onClick={loadCompanies}
+            >
+              <RefreshCw size={16} /> Try Again
+            </button>
+          </div>
         ) : (
           <div className="nex-table-wrap">
             <table className="nex-table">
@@ -224,6 +275,7 @@ export default function ManageCompanies() {
                   <th>Action</th>
                 </tr>
               </thead>
+
               <tbody>
                 {filteredCompanies.map(company => (
                   <tr key={company.company_id}>
@@ -232,15 +284,19 @@ export default function ManageCompanies() {
                     <td>{company.industry || "—"}</td>
                     <td>{company.email || "—"}</td>
                     <td>{company.phone || "—"}</td>
+
                     <td>
                       <div style={{ display: "flex", gap: "8px" }}>
                         <button
+                          type="button"
                           className="nex-action-btn"
                           onClick={() => handleEdit(company)}
                         >
                           <Pencil size={15} /> Edit
                         </button>
+
                         <button
+                          type="button"
                           className="nex-action-btn"
                           style={{ color: "#dc2626" }}
                           onClick={() => handleDelete(company)}
@@ -251,8 +307,11 @@ export default function ManageCompanies() {
                     </td>
                   </tr>
                 ))}
+
                 {filteredCompanies.length === 0 && (
-                  <tr><td colSpan="6">No companies found.</td></tr>
+                  <tr>
+                    <td colSpan="6">No companies found.</td>
+                  </tr>
                 )}
               </tbody>
             </table>

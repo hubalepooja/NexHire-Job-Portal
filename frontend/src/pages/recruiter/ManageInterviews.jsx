@@ -19,6 +19,7 @@ export default function ManageInterviews() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const [form, setForm] = useState({
     application_id: "",
@@ -29,6 +30,9 @@ export default function ManageInterviews() {
   });
 
   const loadData = async () => {
+    setLoading(true);
+    setError("");
+
     try {
       const [interviewRes, applicationRes] = await Promise.all([
         api.get("/recruiter/interviews"),
@@ -37,9 +41,12 @@ export default function ManageInterviews() {
 
       setInterviews(interviewRes.data.interviews || []);
       setApplications(applicationRes.data.data || []);
-    } catch (error) {
-      console.error(error);
-      setMessage("Unable to load interview data.");
+    } catch (err) {
+      console.error("Interview loading error:", err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load interview data. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -67,9 +74,9 @@ export default function ManageInterviews() {
       });
 
       await loadData();
-    } catch (error) {
+    } catch (err) {
       setMessage(
-        error.response?.data?.message || "Could not schedule interview."
+        err.response?.data?.message || "Could not schedule interview."
       );
     } finally {
       setSaving(false);
@@ -89,8 +96,10 @@ export default function ManageInterviews() {
 
       setMessage("Interview status updated!");
       await loadData();
-    } catch (error) {
-      setMessage("Could not update interview status.");
+    } catch (err) {
+      setMessage(
+        err.response?.data?.message || "Could not update interview status."
+      );
     }
   };
 
@@ -110,8 +119,10 @@ export default function ManageInterviews() {
 
       setMessage("Feedback saved!");
       await loadData();
-    } catch (error) {
-      setMessage("Could not save interview feedback.");
+    } catch (err) {
+      setMessage(
+        err.response?.data?.message || "Could not save interview feedback."
+      );
     }
   };
 
@@ -147,14 +158,18 @@ export default function ManageInterviews() {
 
         <section className="nex-interview-banner">
           <div>
-            <span><UserCheck size={15} /> TALENT SELECTION</span>
+            <span>
+              <UserCheck size={15} /> TALENT SELECTION
+            </span>
             <h2>Meet your future teammates.</h2>
-            <p>Organize interviews and make confident hiring decisions.</p>
+            <p>
+              Organize interviews and make confident hiring decisions.
+            </p>
           </div>
           <CalendarDays size={65} />
         </section>
 
-        <section className="nex-stats-grid">
+        <section className="nex-stats-grid nex-recruiter-three-stats">
           <div className="nex-stat-card">
             <div className="nex-stat-icon blue">
               <CalendarDays size={22} />
@@ -199,7 +214,9 @@ export default function ManageInterviews() {
             </div>
             <div>
               <h2>Schedule New Interview</h2>
-              <p>Enter the details to arrange a candidate interview.</p>
+              <p>
+                Enter the details to arrange a candidate interview.
+              </p>
             </div>
           </div>
 
@@ -211,11 +228,15 @@ export default function ManageInterviews() {
                 <select
                   value={form.application_id}
                   onChange={e =>
-                    setForm({ ...form, application_id: e.target.value })
+                    setForm({
+                      ...form,
+                      application_id: e.target.value
+                    })
                   }
                   required
                 >
                   <option value="">Select an application</option>
+
                   {applications.map(app => (
                     <option
                       key={app.application_id}
@@ -233,7 +254,10 @@ export default function ManageInterviews() {
                   type="datetime-local"
                   value={form.interview_date}
                   onChange={e =>
-                    setForm({ ...form, interview_date: e.target.value })
+                    setForm({
+                      ...form,
+                      interview_date: e.target.value
+                    })
                   }
                   min={new Date().toISOString().slice(0, 16)}
                   required
@@ -245,7 +269,10 @@ export default function ManageInterviews() {
                 <select
                   value={form.interview_type}
                   onChange={e =>
-                    setForm({ ...form, interview_type: e.target.value })
+                    setForm({
+                      ...form,
+                      interview_type: e.target.value
+                    })
                   }
                 >
                   <option>Technical</option>
@@ -260,7 +287,10 @@ export default function ManageInterviews() {
                 <select
                   value={form.interview_mode}
                   onChange={e =>
-                    setForm({ ...form, interview_mode: e.target.value })
+                    setForm({
+                      ...form,
+                      interview_mode: e.target.value
+                    })
                   }
                 >
                   <option>Online</option>
@@ -275,10 +305,14 @@ export default function ManageInterviews() {
                   placeholder="https://meet.google.com/..."
                   value={form.meeting_link}
                   onChange={e =>
-                    setForm({ ...form, meeting_link: e.target.value })
+                    setForm({
+                      ...form,
+                      meeting_link: e.target.value
+                    })
                   }
                 />
               </div>
+
             </div>
 
             <div className="nex-interview-form-actions">
@@ -301,26 +335,45 @@ export default function ManageInterviews() {
               </div>
               <div>
                 <h2>Scheduled Interviews</h2>
-                <p>View and update your candidate interviews.</p>
+                <p>
+                  View and update your candidate interviews.
+                </p>
               </div>
             </div>
 
             <button
               className="nex-interview-refresh"
+              type="button"
               onClick={loadData}
               disabled={loading}
             >
-              <RefreshCw size={15} /> Refresh
+              <RefreshCw size={15} />
+              {loading ? "Refreshing..." : "Refresh"}
             </button>
           </div>
 
           {loading ? (
-            <div className="nex-interview-empty">Loading interviews...</div>
+            <div className="nex-interview-empty">
+              Loading interviews...
+            </div>
+          ) : error ? (
+            <div className="nex-interview-empty">
+              <p>{error}</p>
+              <button
+                className="nex-interview-refresh"
+                type="button"
+                onClick={loadData}
+              >
+                <RefreshCw size={15} /> Try Again
+              </button>
+            </div>
           ) : interviews.length === 0 ? (
             <div className="nex-interview-empty">
               <CalendarDays size={38} />
               <h3>No interviews scheduled</h3>
-              <p>Schedule your first candidate interview above.</p>
+              <p>
+                Schedule your first candidate interview above.
+              </p>
             </div>
           ) : (
             <div className="nex-table-wrapper">
@@ -354,7 +407,6 @@ export default function ManageInterviews() {
                       </td>
 
                       <td>{item.interview_type}</td>
-
                       <td>{item.interview_mode}</td>
 
                       <td>
@@ -371,7 +423,9 @@ export default function ManageInterviews() {
                       </td>
 
                       <td>
-                        <span className={`nex-interview-status ${getStatusClass(item.interview_status)}`}>
+                        <span
+                          className={`nex-interview-status ${getStatusClass(item.interview_status)}`}
+                        >
                           {item.interview_status || "Scheduled"}
                         </span>
 
@@ -406,6 +460,7 @@ export default function ManageInterviews() {
             </div>
           )}
         </section>
+
       </div>
     </DashboardLayout>
   );

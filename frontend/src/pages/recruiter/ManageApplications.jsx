@@ -16,16 +16,24 @@ import api from "../../services/api";
 function ManageApplications() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [updatingId, setUpdatingId] = useState(null);
 
   const fetchApplications = async () => {
+    setLoading(true);
+    setError("");
+
     try {
       const response = await api.get("/recruiter/applications");
       setApplications(response.data.data || []);
-    } catch (error) {
-      console.error("Applications error:", error);
+    } catch (err) {
+      console.error("Applications error:", err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load applications. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -44,8 +52,8 @@ function ManageApplications() {
       });
 
       await fetchApplications();
-    } catch (error) {
-      alert(error.response?.data?.message || "Update failed");
+    } catch (err) {
+      alert(err.response?.data?.message || "Update failed");
     } finally {
       setUpdatingId(null);
     }
@@ -104,7 +112,7 @@ function ManageApplications() {
           <Users size={65} />
         </section>
 
-        <section className="nex-stats-grid">
+        <section className="nex-stats-grid nex-recruiter-three-stats">
           <div className="nex-stat-card">
             <div className="nex-stat-icon blue">
               <BriefcaseBusiness size={22} />
@@ -147,8 +155,13 @@ function ManageApplications() {
               className="nex-refresh-btn"
               onClick={fetchApplications}
               disabled={loading}
+              type="button"
             >
-              <RefreshCw size={16} /> Refresh
+              <RefreshCw
+                size={16}
+                className={loading ? "nex-spinning" : ""}
+              />
+              {loading ? "Refreshing..." : "Refresh"}
             </button>
           </div>
 
@@ -178,7 +191,20 @@ function ManageApplications() {
           </div>
 
           {loading ? (
-            <div className="nex-applications-empty">Loading applications...</div>
+            <div className="nex-applications-empty">
+              Loading applications...
+            </div>
+          ) : error ? (
+            <div className="nex-applications-empty">
+              <p>{error}</p>
+              <button
+                className="nex-refresh-btn"
+                onClick={fetchApplications}
+                type="button"
+              >
+                <RefreshCw size={16} /> Try Again
+              </button>
+            </div>
           ) : filteredApplications.length === 0 ? (
             <div className="nex-applications-empty">
               <Users size={38} />

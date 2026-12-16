@@ -8,7 +8,8 @@ import {
   SlidersHorizontal,
   Building2,
   Wallet,
-  Sparkles
+  Sparkles,
+  RefreshCw
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 
@@ -18,20 +19,28 @@ function FindJobs() {
   const [location, setLocation] = useState("");
   const [jobType, setJobType] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [applyingJobId, setApplyingJobId] = useState(null);
 
-  useEffect(() => {
-    const fetchJobs = async () => {
-      try {
-        const response = await getJobs();
-        setJobs(response.data || []);
-      } catch (error) {
-        console.error("Error loading jobs:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchJobs = async () => {
+    setLoading(true);
+    setError("");
 
+    try {
+      const response = await getJobs();
+      setJobs(response.data || []);
+    } catch (err) {
+      console.error("Error loading jobs:", err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load jobs. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchJobs();
   }, []);
 
@@ -53,9 +62,9 @@ function FindJobs() {
       setApplyingJobId(jobId);
       const response = await applyForJob(jobId, 1);
       alert(response.message || "Application submitted!");
-    } catch (error) {
+    } catch (err) {
       alert(
-        error.response?.data?.message ||
+        err.response?.data?.message ||
         "Unable to apply. Please try again."
       );
     } finally {
@@ -77,9 +86,13 @@ function FindJobs() {
 
         <section className="nex-findjobs-banner">
           <div>
-            <span><Sparkles size={15} /> YOUR NEXT OPPORTUNITY STARTS HERE</span>
+            <span>
+              <Sparkles size={15} /> YOUR NEXT OPPORTUNITY STARTS HERE
+            </span>
             <h2>Discover a career you'll love.</h2>
-            <p>Search opportunities from companies looking for talent like you.</p>
+            <p>
+              Search opportunities from companies looking for talent like you.
+            </p>
           </div>
           <Briefcase size={65} />
         </section>
@@ -130,60 +143,95 @@ function FindJobs() {
               <h2>Available Jobs</h2>
               <p>Explore the latest opportunities.</p>
             </div>
-            <span>{filteredJobs.length} jobs found</span>
+
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              flexWrap: "wrap"
+            }}>
+              <span>{filteredJobs.length} jobs found</span>
+
+              <button
+                type="button"
+                className="nex-action-btn"
+                onClick={fetchJobs}
+                disabled={loading}
+              >
+                <RefreshCw
+                  size={16}
+                  className={loading ? "nex-spinning" : ""}
+                />
+                {loading ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
           </div>
 
-          {loading && (
-            <div className="nex-findjobs-empty">Loading jobs...</div>
-          )}
-
-          {!loading && filteredJobs.length === 0 && (
+          {loading ? (
+            <div className="nex-findjobs-empty">
+              Loading jobs...
+            </div>
+          ) : error ? (
+            <div className="nex-findjobs-empty">
+              <p>{error}</p>
+              <button
+                type="button"
+                className="nex-action-btn"
+                onClick={fetchJobs}
+              >
+                <RefreshCw size={16} /> Try Again
+              </button>
+            </div>
+          ) : filteredJobs.length === 0 ? (
             <div className="nex-findjobs-empty">
               <Search size={35} />
               <h3>No matching jobs found</h3>
               <p>Try changing your search or filters.</p>
             </div>
+          ) : (
+            filteredJobs.map(job => (
+              <article className="nex-findjob-card" key={job.job_id}>
+                <div className="nex-findjob-top">
+                  <div className="nex-findjob-company-icon">
+                    <Building2 size={24} />
+                  </div>
+
+                  <div className="nex-findjob-title">
+                    <h3>{job.job_title}</h3>
+                    <p>{job.company_name || "Company not specified"}</p>
+                  </div>
+
+                  <span className="nex-findjob-type">
+                    {job.job_type || "Job"}
+                  </span>
+                </div>
+
+                <div className="nex-findjob-details">
+                  <span>
+                    <MapPin size={15} />
+                    {job.location || "Location not specified"}
+                  </span>
+
+                  {job.salary && (
+                    <span>
+                      <Wallet size={15} /> ₹{job.salary}
+                    </span>
+                  )}
+                </div>
+
+                <div className="nex-findjob-bottom">
+                  <span>Job ID: #{job.job_id}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleApply(job.job_id)}
+                    disabled={applyingJobId === job.job_id}
+                  >
+                    {applyingJobId === job.job_id ? "Applying..." : "Apply Now"}
+                  </button>
+                </div>
+              </article>
+            ))
           )}
-
-          {!loading && filteredJobs.map(job => (
-            <article className="nex-findjob-card" key={job.job_id}>
-              <div className="nex-findjob-top">
-                <div className="nex-findjob-company-icon">
-                  <Building2 size={24} />
-                </div>
-
-                <div className="nex-findjob-title">
-                  <h3>{job.job_title}</h3>
-                  <p>{job.company_name || "Company not specified"}</p>
-                </div>
-
-                <span className="nex-findjob-type">
-                  {job.job_type || "Job"}
-                </span>
-              </div>
-
-              <div className="nex-findjob-details">
-                <span>
-                  <MapPin size={15} />
-                  {job.location || "Location not specified"}
-                </span>
-
-                {job.salary && (
-                  <span><Wallet size={15} /> ₹{job.salary}</span>
-                )}
-              </div>
-
-              <div className="nex-findjob-bottom">
-                <span>Job ID: #{job.job_id}</span>
-                <button
-                  onClick={() => handleApply(job.job_id)}
-                  disabled={applyingJobId === job.job_id}
-                >
-                  {applyingJobId === job.job_id ? "Applying..." : "Apply Now"}
-                </button>
-              </div>
-            </article>
-          ))}
         </section>
       </div>
     </DashboardLayout>

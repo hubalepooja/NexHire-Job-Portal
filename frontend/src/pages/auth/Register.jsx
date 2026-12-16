@@ -86,7 +86,7 @@ function Register() {
 
           <form onSubmit={handleRegister}>
             <div className="register-form-grid">
-              <div className="register-field full">
+              <div className="register-field">
                 <label>Username</label>
                 <div className="register-input">
                   <User size={17} />
@@ -104,7 +104,7 @@ function Register() {
                 <input name="last_name" type="text" placeholder="Last name" required />
               </div>
 
-              <div className="register-field full">
+              <div className="register-field">
                 <label>Email Address</label>
                 <div className="register-input">
                   <Mail size={17} />
@@ -112,7 +112,7 @@ function Register() {
                 </div>
               </div>
 
-              <div className="register-field full">
+              <div className="register-field">
                 <label>Phone Number</label>
                 <div className="register-input">
                   <Phone size={17} />
@@ -120,14 +120,14 @@ function Register() {
                 </div>
               </div>
 
-              <div className="register-field full">
+              <div className="register-field">
                 <label>Password</label>
                 <div className="register-input">
                   <LockKeyhole size={17} />
                   <input
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Create password (minimum 6 characters)"
+                    placeholder="Min. 6 characters"
                     minLength={6}
                     required
                   />
@@ -137,7 +137,7 @@ function Register() {
                 </div>
               </div>
 
-              <div className="register-field full">
+              <div className="register-field">
                 <label>Account Type</label>
                 <select value={role} onChange={e => setRole(e.target.value)} required>
                   <option value="seeker">Job Seeker</option>
@@ -148,27 +148,27 @@ function Register() {
               {role === "seeker" && (
                 <>
                   <div className="register-field">
-                    <label>Date of Birth</label>
-                    <input name="date_of_birth" type="date" required />
-                  </div>
+  <label>Date of Birth</label>
+  <input name="date_of_birth" type="date" required />
+</div>
 
-                  <div className="register-field">
-                    <label>Gender</label>
-                    <select name="gender" required defaultValue="">
-                      <option value="" disabled>Select gender</option>
-                      <option value="Female">Female</option>
-                      <option value="Male">Male</option>
-                      <option value="Other">Other</option>
-                    </select>
-                  </div>
+<div className="register-field">
+  <label>Gender</label>
+  <select name="gender" required defaultValue="">
+    <option value="" disabled>Select gender</option>
+    <option value="Female">Female</option>
+    <option value="Male">Male</option>
+    <option value="Other">Other</option>
+  </select>
+</div>
 
-                  <div className="register-field full">
-                    <label>Address</label>
-                    <textarea name="address" placeholder="Enter your address" rows="3" required />
-                  </div>
-                </>
-              )}
-            </div>
+<div className="register-field full">
+  <label>Address</label>
+  <input name="address" type="text" placeholder="Enter your address" required />
+</div>
+</>
+)}
+</div>
 
             {message && (
               <p style={{ color: error ? "#dc3545" : "#15965b", marginTop: 12 }}>

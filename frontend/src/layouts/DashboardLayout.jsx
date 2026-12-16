@@ -2,8 +2,16 @@
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard, Users, Building2, Briefcase,
-  Tags, FileText, CalendarDays, Search, LogOut
+  LayoutDashboard,
+  Users,
+  Building2,
+  Briefcase,
+  BriefcaseBusiness,
+  Tags,
+  FileText,
+  CalendarDays,
+  Search,
+  LogOut
 } from "lucide-react";
 
 const DashboardLayout = ({ children, role = "Admin" }) => {
@@ -35,7 +43,14 @@ const DashboardLayout = ({ children, role = "Admin" }) => {
   return (
     <div className="nex-layout">
       <aside className="nex-sidebar">
-        <h2 className="nex-logo">NexHire<span>.</span></h2>
+
+        <div className="nex-logo">
+          <div className="nex-logo-icon">
+            <BriefcaseBusiness size={25} />
+          </div>
+          <span>NexHire</span>
+        </div>
+
         <p className="nex-menu-label">{role} MENU</p>
 
         <nav>
@@ -68,6 +83,7 @@ const DashboardLayout = ({ children, role = "Admin" }) => {
             <h3>Welcome to NexHire</h3>
             <p>Your career and recruitment workspace</p>
           </div>
+
           <span className="nex-role">{role}</span>
         </header>
 

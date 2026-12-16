@@ -7,15 +7,18 @@ import {
   Wallet,
   FileText,
   Building2,
-  Send
+  Send,
+  Tag,
+  ArrowLeft
 } from "lucide-react";
+
 import DashboardLayout from "../../layouts/DashboardLayout";
 import api from "../../services/api";
 
 function PostJob() {
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({
+  const initialForm = {
     job_title: "",
     company_id: "1",
     category_id: "1",
@@ -25,37 +28,42 @@ function PostJob() {
     salary_min: "",
     salary_max: "",
     experience_required: "",
-  });
+  };
 
+  const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (
+      form.salary_min &&
+      form.salary_max &&
+      Number(form.salary_max) < Number(form.salary_min)
+    ) {
+      setError("Maximum salary cannot be lower than minimum salary.");
+      return;
+    }
+
     setLoading(true);
+    setError("");
 
     try {
       const response = await api.post("/recruiter/jobs", form);
       alert(response.data.message || "Job posted successfully!");
-
-      setForm({
-        job_title: "",
-        company_id: "1",
-        category_id: "1",
-        job_description: "",
-        location: "",
-        job_type: "Full-time",
-        salary_min: "",
-        salary_max: "",
-        experience_required: "",
-      });
-
+      setForm(initialForm);
       navigate("/recruiter/jobs");
-    } catch (error) {
-      alert(error.response?.data?.message || "Unable to post job.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Unable to post job. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -75,7 +83,9 @@ function PostJob() {
 
         <section className="nex-postjob-banner">
           <div>
-            <span><Send size={15} /> FIND YOUR NEXT GREAT CANDIDATE</span>
+            <span>
+              <Send size={15} /> FIND YOUR NEXT GREAT CANDIDATE
+            </span>
             <h2>Build your team with NexHire.</h2>
             <p>Share your vacancy and attract the right talent.</p>
           </div>
@@ -93,12 +103,30 @@ function PostJob() {
             </div>
           </div>
 
+          {error && (
+            <div
+              role="alert"
+              style={{
+                padding: "12px 15px",
+                marginBottom: "20px",
+                borderRadius: "9px",
+                background: "#fff1f2",
+                color: "#be123c",
+                fontSize: "13px",
+                border: "1px solid #fecdd3"
+              }}
+            >
+              {error}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit}>
             <div className="nex-postjob-grid">
 
               <div className="nex-postjob-field full">
-                <label>Job Title *</label>
+                <label htmlFor="job_title">Job Title *</label>
                 <input
+                  id="job_title"
                   name="job_title"
                   value={form.job_title}
                   onChange={handleChange}
@@ -108,10 +136,11 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field">
-                <label>Company ID</label>
+                <label htmlFor="company_id">Company ID *</label>
                 <div className="nex-postjob-input-icon">
                   <Building2 size={17} />
                   <input
+                    id="company_id"
                     type="number"
                     name="company_id"
                     value={form.company_id}
@@ -123,22 +152,27 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field">
-                <label>Category ID</label>
-                <input
-                  type="number"
-                  name="category_id"
-                  value={form.category_id}
-                  onChange={handleChange}
-                  min="1"
-                  required
-                />
+                <label htmlFor="category_id">Category ID *</label>
+                <div className="nex-postjob-input-icon">
+                  <Tag size={17} />
+                  <input
+                    id="category_id"
+                    type="number"
+                    name="category_id"
+                    value={form.category_id}
+                    onChange={handleChange}
+                    min="1"
+                    required
+                  />
+                </div>
               </div>
 
               <div className="nex-postjob-field">
-                <label>Job Location *</label>
+                <label htmlFor="location">Job Location *</label>
                 <div className="nex-postjob-input-icon">
                   <MapPin size={17} />
                   <input
+                    id="location"
                     name="location"
                     value={form.location}
                     onChange={handleChange}
@@ -149,8 +183,9 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field">
-                <label>Job Type *</label>
+                <label htmlFor="job_type">Job Type *</label>
                 <select
+                  id="job_type"
                   name="job_type"
                   value={form.job_type}
                   onChange={handleChange}
@@ -165,10 +200,11 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field">
-                <label>Minimum Salary</label>
+                <label htmlFor="salary_min">Minimum Salary</label>
                 <div className="nex-postjob-input-icon">
                   <Wallet size={17} />
                   <input
+                    id="salary_min"
                     type="number"
                     name="salary_min"
                     value={form.salary_min}
@@ -180,10 +216,11 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field">
-                <label>Maximum Salary</label>
+                <label htmlFor="salary_max">Maximum Salary</label>
                 <div className="nex-postjob-input-icon">
                   <Wallet size={17} />
                   <input
+                    id="salary_max"
                     type="number"
                     name="salary_max"
                     value={form.salary_max}
@@ -195,8 +232,11 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field full">
-                <label>Experience Required</label>
+                <label htmlFor="experience_required">
+                  Experience Required
+                </label>
                 <input
+                  id="experience_required"
                   name="experience_required"
                   value={form.experience_required}
                   onChange={handleChange}
@@ -205,13 +245,14 @@ function PostJob() {
               </div>
 
               <div className="nex-postjob-field full">
-                <label>Job Description *</label>
+                <label htmlFor="job_description">Job Description *</label>
                 <textarea
+                  id="job_description"
                   name="job_description"
                   value={form.job_description}
                   onChange={handleChange}
                   placeholder="Describe the responsibilities, requirements and skills needed..."
-                  rows="6"
+                  rows={6}
                   required
                 />
               </div>
@@ -223,7 +264,9 @@ function PostJob() {
                 type="button"
                 className="nex-postjob-cancel"
                 onClick={() => navigate("/recruiter/dashboard")}
+                disabled={loading}
               >
+                <ArrowLeft size={16} />
                 Cancel
               </button>
 

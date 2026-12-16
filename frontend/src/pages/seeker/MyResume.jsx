@@ -15,15 +15,25 @@ export default function MyResume() {
   const [file, setFile] = useState(null);
   const [resume, setResume] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [resumeLoading, setResumeLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [resumeError, setResumeError] = useState("");
 
   const loadResume = async () => {
+    setResumeLoading(true);
+    setResumeError("");
+
     try {
       const response = await api.get("/resumes/my-resume");
-      setResume(response.data.data);
+      setResume(response.data.data || null);
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to load resume.");
+      console.error(err);
+      setResumeError(
+        err.response?.data?.message || "Unable to load resume."
+      );
+    } finally {
+      setResumeLoading(false);
     }
   };
 
@@ -39,6 +49,16 @@ export default function MyResume() {
       return;
     }
 
+    if (file.type !== "application/pdf") {
+      setError("Only PDF files are allowed.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("File size must not exceed 5 MB.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("resume", file);
 
@@ -49,7 +69,7 @@ export default function MyResume() {
 
       const response = await api.post("/resumes/upload", formData);
 
-      setMessage(response.data.message);
+      setMessage(response.data.message || "Resume uploaded successfully!");
       setFile(null);
 
       const input = document.getElementById("resumeFile");
@@ -57,7 +77,9 @@ export default function MyResume() {
 
       await loadResume();
     } catch (err) {
-      setError(err.response?.data?.message || "Resume upload failed.");
+      setError(
+        err.response?.data?.message || "Resume upload failed."
+      );
     } finally {
       setLoading(false);
     }
@@ -160,7 +182,8 @@ export default function MyResume() {
               >
                 {loading ? (
                   <>
-                    <RefreshCw size={17} /> Uploading...
+                    <RefreshCw size={17} className="nex-spinning" />
+                    Uploading...
                   </>
                 ) : (
                   <>
@@ -194,14 +217,51 @@ export default function MyResume() {
             borderRadius: "16px"
           }}
         >
-          <div style={{ marginBottom: "22px" }}>
-            <h2 style={{ marginBottom: "8px" }}>Current Resume</h2>
-            <p style={{ color: "#8990a8", margin: 0 }}>
-              Your currently uploaded professional document.
-            </p>
+          <div style={{
+            marginBottom: "22px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
+            flexWrap: "wrap"
+          }}>
+            <div>
+              <h2 style={{ marginBottom: "8px" }}>Current Resume</h2>
+              <p style={{ color: "#8990a8", margin: 0 }}>
+                Your currently uploaded professional document.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="nex-action-btn"
+              onClick={loadResume}
+              disabled={resumeLoading}
+            >
+              <RefreshCw
+                size={16}
+                className={resumeLoading ? "nex-spinning" : ""}
+              />
+              {resumeLoading ? "Refreshing..." : "Refresh"}
+            </button>
           </div>
 
-          {resume ? (
+          {resumeLoading ? (
+            <p style={{ textAlign: "center", padding: "30px", color: "#8990a8" }}>
+              Loading resume...
+            </p>
+          ) : resumeError ? (
+            <div style={{ textAlign: "center", padding: "30px" }}>
+              <p style={{ color: "#d34b55" }}>{resumeError}</p>
+              <button
+                type="button"
+                className="nex-action-btn"
+                onClick={loadResume}
+              >
+                <RefreshCw size={16} /> Try Again
+              </button>
+            </div>
+          ) : resume ? (
             <div
               style={{
                 display: "flex",
@@ -267,7 +327,6 @@ export default function MyResume() {
             </div>
           )}
         </section>
-
       </div>
 
       <footer className="admin-footer">
