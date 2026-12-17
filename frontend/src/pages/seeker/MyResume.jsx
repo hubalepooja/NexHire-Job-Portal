@@ -299,7 +299,7 @@ export default function MyResume() {
               </div>
 
               <a
-                href={`http://localhost:5000${resume.file_path}`}
+                href={`https://nexhire-backend.vercel.app${resume.file_path}`}
                 target="_blank"
                 rel="noreferrer"
                 className="primary-btn"
