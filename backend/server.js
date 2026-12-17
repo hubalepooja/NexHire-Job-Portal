@@ -241,7 +241,7 @@ app.post("/api/auth/register", async (req, res) => {
         email.trim().toLowerCase(),
         hashedPassword,
         phone.trim(),
-        accountRole === "seeker" ? "Seeker" : "Recruiter"
+        accountRole === "seeker" ? "Job Seeker" : "Recruiter"
       ]
     );
 
